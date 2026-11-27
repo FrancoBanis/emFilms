@@ -3,6 +3,7 @@ package com.emfilms.backend.services;
 
 import com.emfilms.backend.dto.UserRegistrationDTO;
 import com.emfilms.backend.entities.Cinephile;
+import com.emfilms.backend.exceptions.EmailExceptionHandler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -24,7 +25,7 @@ public class CinephileService implements UserDetailsService {
             throw new IllegalArgumentException("Password don't match.");
         }
         if (cinephileRepository.existsByEmail(dto.getEmail())) {
-            throw new IllegalArgumentException("Email already registered.");
+            throw new EmailExceptionHandler("Email already registered.");
         }
         Cinephile newCinephile = new Cinephile(
                 dto.getNickName(),
