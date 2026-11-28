@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './AuthForm.css'
-import { register } from '../services/userService'
+import { register } from '../services/authService'
 import { useNavigate } from 'react-router-dom'
 export function CreateAccountForm () {
     const navigate = useNavigate();
@@ -22,7 +22,7 @@ export function CreateAccountForm () {
         setError('')
         try {
             const response = await register(formData)
-            sessionStorage.setItem('jwt_token',response.data.token)
+            localStorage.setItem('jwt_token',response.data.token)
             navigate('/')
         } catch (err) {
             setError(err.response?.data?.message ?? 'Something went wrong')
