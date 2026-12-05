@@ -1,0 +1,86 @@
+package com.emfilms.backend.services;
+
+import com.emfilms.backend.entities.Cinephile;
+import com.emfilms.backend.entities.Couple;
+import com.emfilms.backend.entities.Invitation;
+import com.emfilms.backend.entities.InvitationStatus;
+import com.emfilms.backend.exceptions.InvalidInvitationException;
+import com.emfilms.backend.repository.CinephileRepository;
+import com.emfilms.backend.repository.InvitationRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class InvitationServiceTest {
+    @Mock
+    InvitationRepository invitationRepository;
+    @Mock
+    CinephileRepository cinephileRepository;
+    @InjectMocks
+    InvitationService service;
+
+    private Cinephile emily;
+    private Cinephile fran;
+
+    @BeforeEach
+    void setUp() {
+        emily = new Cinephile("Emily", "e@mail.com", "x");
+        fran = new Cinephile("Fran", "f@mail.com", "x");
+        ReflectionTestUtils.setField(emily, "idUser", 1L);
+        ReflectionTestUtils.setField(fran, "idUser", 2L);
+    }
+
+    @Test
+    void send_ok_savesInvitation() {
+        when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
+        service.send(emily, "f@mail.com");
+        verify(invitationRepository).save(any(Invitation.class));
+    }
+
+    @Test
+    void send_toSelf_throws() {
+        when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
+        assertThrows(InvalidInvitationException.class, () -> service.send(fran, "f@mail.com"));
+        verify(invitationRepository, never()).save(any());
+    }
+
+    @Test
+    void send_receiverWithCouple_throws() {
+        fran.setCouple(new Couple());
+        when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
+        assertThrows(InvalidInvitationException.class,
+                () -> service.send(emily, "f@mail.com"));
+        verify(invitationRepository, never()).save(any());
+    }
+    @Test
+    void send_senderWithCouple_throws() {
+        emily.setCouple(new Couple());
+        when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
+
+        assertThrows(InvalidInvitationException.class,
+                () -> service.send(emily, "f@mail.com"));
+        verify(invitationRepository, never()).save(any());
+    }
+    @Test
+    void send_threeRejections_throws() {
+        when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
+
+        when(invitationRepository.countBySenderAndReceiverAndStatus(emily,fran,InvitationStatus.REJECTED)).thenReturn(3L);
+
+        assertThrows(InvalidInvitationException.class, () -> service.send(emily, "f@mail.com"));
+
+        verify(invitationRepository, never()).save(any());
+    }
+
+}

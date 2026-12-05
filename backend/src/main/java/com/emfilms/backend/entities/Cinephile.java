@@ -1,5 +1,6 @@
 package com.emfilms.backend.entities;
 
+import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,6 +19,10 @@ public class Cinephile implements UserDetails {
     @Column(unique = true, nullable = false)
     private String email;
     private String password;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "couple_id")
+    private Couple couple;
 
     protected Cinephile() {};
     public Cinephile(String nickName, String email, String password) {
@@ -54,6 +59,14 @@ public class Cinephile implements UserDetails {
 
     public void setPassword(String passWord) {
         this.password = passWord;
+    }
+
+    public Couple getCouple() {
+        return couple;
+    }
+
+    public void setCouple(Couple couple) {
+        this.couple = couple;
     }
 
     @Override

@@ -26,7 +26,6 @@ public class JwtService {
 
     private String buildToken(Cinephile cinephile) {
         return Jwts.builder()
-                .id(cinephile.getIdUser().toString())
                 .subject(cinephile.getEmail())
                 .claim("nickName", cinephile.getNickName())
                 .issuedAt(new Date())
