@@ -1,5 +1,6 @@
 package com.emfilms.backend.controllers;
 
+import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.repository.CinephileRepository;
 import com.emfilms.backend.repository.InvitationRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -13,8 +14,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -50,7 +56,11 @@ public class InvitationControllerTest {
         if (token != null) req.header("Authorization", "Bearer " + token);
         return mockMvc.perform(req);
     }
-
+    private ResultActions received (String token) throws Exception {
+        MockHttpServletRequestBuilder req = get("/api/invitations/received");
+        if (token != null) req.header("Authorization", "Bearer " + token);
+        return mockMvc.perform(req);
+    }
     @Test
     void send_ok_returns200AndSaves() throws Exception {
         String token = register("Franco", "franco@mail.com");
@@ -85,5 +95,40 @@ public class InvitationControllerTest {
         invite(token,"emily@mail.com").andExpect(status().isOk());
         invite(token, "emily@mail.com").andExpect(status().isBadRequest());
     }
+    @Test
+    void getReceived_withoutToken_returns403() throws Exception {
+        received(null).andExpect(status().isForbidden());
+    }
+    @Test
+    void getReceived_receiverSeesInvitation () throws Exception {
+        String emilyToken = register("Emily", "emily@mail.com");
+        String francoToken = register("Franco", "franco@mail.com");
+        invite(emilyToken,"franco@mail.com").andExpect(status().isOk());
 
+        received(francoToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].senderNickname").value("Emily"));
+    }
+    @Test
+    void getReceived_senderDoesNotSeeItsOwnInvitation() throws Exception {
+        String emilyToken = register("Emily", "emily@mail.com");
+        register("Franco","franco@mail.com");
+        invite(emilyToken,"franco@mail.com").andExpect(status().isOk());
+        received(emilyToken).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+    @Test
+    void getReceived_expiredInvitationIsNotListed() throws Exception {
+        String emilyToken = register("Emily", "emily@mail.com");
+        String francoToken = register("Franco", "franco@mail.com");
+        invite(emilyToken, "franco@mail.com").andExpect(status().isOk());
+
+        Invitation inv = invitationRepository.findAll().get(0);
+        inv.setExpiresAt(Instant.now().minus(1, ChronoUnit.DAYS));
+        invitationRepository.save(inv);
+
+        received(francoToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
 }

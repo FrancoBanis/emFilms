@@ -1,6 +1,7 @@
 package com.emfilms.backend.services;
 
 
+import com.emfilms.backend.dto.InvitationResponseDTO;
 import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.entities.InvitationStatus;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -40,4 +42,18 @@ public class InvitationService {
             throw new InvalidInvitationException("Invitation not allowed.");
         invitationRepository.save(new Invitation(sender,receiver));
     }
+    @Transactional (readOnly = true)
+    public List<InvitationResponseDTO> getReceived(Long receiverId) {
+        Cinephile receiver = cinephileRepository.findById(receiverId).orElseThrow();
+        return invitationRepository
+                .findActiveReceived(receiver,InvitationStatus.PENDING, Instant.now())
+                .stream()
+                .map(i -> new InvitationResponseDTO(
+                        i.getId(),
+                        i.getSender().getNickName(),
+                        i.getCreatedAt(),
+                        i.getExpiresAt()
+                )).toList();
+    }
+
 }

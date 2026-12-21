@@ -1,5 +1,6 @@
 package com.emfilms.backend.services;
 
+import com.emfilms.backend.dto.InvitationResponseDTO;
 import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.entities.Couple;
 import com.emfilms.backend.entities.Invitation;
@@ -15,8 +16,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -81,6 +84,17 @@ public class InvitationServiceTest {
         assertThrows(InvalidInvitationException.class, () -> service.send(emily, "f@mail.com"));
 
         verify(invitationRepository, never()).save(any());
+    }
+    @Test
+    void getReceived_mapToDto () {
+        Invitation inv = new Invitation(emily,fran);
+        ReflectionTestUtils.setField(inv,"id", 10L);
+        when(cinephileRepository.findById(2L)).thenReturn(Optional.of(fran));
+        when(invitationRepository.findActiveReceived(eq(fran), eq(InvitationStatus.PENDING), any())).thenReturn(List.of(inv));
+
+        List<InvitationResponseDTO> result = service.getReceived(2L);
+        assertEquals(1, result.size());
+        assertEquals("Emily", result.get(0).senderNickname());
     }
 
 }

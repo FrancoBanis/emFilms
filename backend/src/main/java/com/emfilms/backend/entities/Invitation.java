@@ -73,6 +73,13 @@ public class Invitation {
         this.receiver = receiver;
     }
 
+    public Instant getCreatedAt() { return createdAt;}
+
+    public void setCreatedAt(Instant createdAt) {this.createdAt = createdAt;}
+
+    public Instant getExpiresAt() {return expiresAt;}
+
+    public void setExpiresAt(Instant expiresAt) {this.expiresAt = expiresAt;}
 
     public boolean isExpired() { return Instant.now().isAfter(expiresAt); }
 }
