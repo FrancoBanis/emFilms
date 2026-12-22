@@ -3,10 +3,13 @@ package com.emfilms.backend.services;
 
 import com.emfilms.backend.dto.InvitationResponseDTO;
 import com.emfilms.backend.entities.Cinephile;
+import com.emfilms.backend.entities.Couple;
 import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.entities.InvitationStatus;
 import com.emfilms.backend.exceptions.InvalidInvitationException;
+import com.emfilms.backend.exceptions.InvitationNotFoundException;
 import com.emfilms.backend.repository.CinephileRepository;
+import com.emfilms.backend.repository.CoupleRepository;
 import com.emfilms.backend.repository.InvitationRepository;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
@@ -19,10 +22,12 @@ import java.util.Optional;
 public class InvitationService {
     private final InvitationRepository invitationRepository;
     private final CinephileRepository cinephileRepository;
+    private final CoupleRepository coupleRepository;
 
-    public InvitationService(InvitationRepository invitationRepository, CinephileRepository cinephileRepository) {
+    public InvitationService(InvitationRepository invitationRepository, CinephileRepository cinephileRepository, CoupleRepository coupleRepository) {
         this.invitationRepository = invitationRepository;
         this.cinephileRepository = cinephileRepository;
+        this.coupleRepository = coupleRepository;
     }
 
     @Transactional
@@ -55,5 +60,37 @@ public class InvitationService {
                         i.getExpiresAt()
                 )).toList();
     }
+    @Transactional
+    public void reject (Long receiverId ,  Long invitationId) {
+        Invitation  inv = findOwnedPending(invitationId, receiverId);
+        inv.setStatus(InvitationStatus.REJECTED);
+    }
+    private Invitation findOwnedPending (Long id , Long receiverId) {
+        Invitation inv = invitationRepository.findById(id)
+                .filter(i -> i.getReceiver().getIdUser().equals(receiverId))
+                .orElseThrow(() -> new InvitationNotFoundException("Invitation not found."));
+        if (inv.getStatus() != InvitationStatus.PENDING || inv.isExpired())
+            throw new InvitationNotFoundException("Invitation is not longer valid.");
+        return inv;
+    }
+    @Transactional
+    public void accept (Long receiverId, Long invitationId) {
+        Invitation inv = findOwnedPending(invitationId,receiverId);
 
+        Cinephile sender = inv.getSender();
+        Cinephile receiver = inv.getReceiver();
+
+        if (sender.getCouple() != null || receiver.getCouple() != null) {
+            throw new InvalidInvitationException("Invitation is no longer valid.");
+        }
+
+        Couple couple = coupleRepository.save(new Couple());
+
+        sender.setCouple(couple);
+        receiver.setCouple(couple);
+        inv.setStatus(InvitationStatus.ACCEPTED);
+
+        invitationRepository.cancelPendingOf(List.of(sender,receiver), InvitationStatus.PENDING, InvitationStatus.CANCELLED);
+
+    }
 }

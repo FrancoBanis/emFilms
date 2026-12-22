@@ -3,7 +3,6 @@ package com.emfilms.backend.entities;
 import jakarta.persistence.*;
 
 import java.time.Instant;
-import java.util.Date;
 
 @Entity
 @Table(name = "couples")
@@ -17,6 +16,12 @@ public class Couple {
         this.since = Instant.now();
     }
 
+    public Long getId() {
+        return id;
+    }
 
+    public Instant getSince() {
+        return since;
+    }
 
 }
