@@ -33,9 +33,14 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message",ex.getMessage()));
     }
-    @ExceptionHandler(InvalidInvitationException.class)
-    public ResponseEntity<Map<String,String>> handleInvalidInvitation(InvalidInvitationException ex) {
+    @ExceptionHandler(InvalidInvitationExceptionHandler.class)
+    public ResponseEntity<Map<String,String>> handleInvalidInvitation(InvalidInvitationExceptionHandler ex) {
         return ResponseEntity.badRequest()
+                .body(Map.of("message", ex.getMessage()));
+    }
+    @ExceptionHandler(InvitationNotFoundExceptionHandler.class)
+    public ResponseEntity<Map<String,String>> handleInvitationNotFound (InvitationNotFoundExceptionHandler ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(Map.of("message", ex.getMessage()));
     }
 }

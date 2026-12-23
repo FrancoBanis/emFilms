@@ -1,5 +1,5 @@
 package com.emfilms.backend.exceptions;
 
-public class InvalidInvitationException extends RuntimeException{
-    public InvalidInvitationException (String message) { super(message); }
+public class InvalidInvitationExceptionHandler extends RuntimeException{
+    public InvalidInvitationExceptionHandler(String message) { super(message); }
 }

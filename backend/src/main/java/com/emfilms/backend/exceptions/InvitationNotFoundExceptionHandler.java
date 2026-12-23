@@ -1,7 +1,7 @@
 package com.emfilms.backend.exceptions;
 
-public class InvitationNotFoundException extends RuntimeException {
-    public InvitationNotFoundException(String message) {
+public class InvitationNotFoundExceptionHandler extends RuntimeException {
+    public InvitationNotFoundExceptionHandler(String message) {
         super(message);
     }
 }

@@ -6,8 +6,8 @@ import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.entities.Couple;
 import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.entities.InvitationStatus;
-import com.emfilms.backend.exceptions.InvalidInvitationException;
-import com.emfilms.backend.exceptions.InvitationNotFoundException;
+import com.emfilms.backend.exceptions.InvalidInvitationExceptionHandler;
+import com.emfilms.backend.exceptions.InvitationNotFoundExceptionHandler;
 import com.emfilms.backend.repository.CinephileRepository;
 import com.emfilms.backend.repository.CoupleRepository;
 import com.emfilms.backend.repository.InvitationRepository;
@@ -36,15 +36,15 @@ public class InvitationService {
         if (found.isEmpty()) { return; }
         Cinephile receiver = found.get();
         if (sender.getIdUser().equals(receiver.getIdUser())) throw
-            new InvalidInvitationException("You can't invite yourself.");
+            new InvalidInvitationExceptionHandler("You can't invite yourself.");
         if (sender.getCouple() != null || receiver.getCouple() != null) throw
-            new InvalidInvitationException("Invitation not allowed.");
+            new InvalidInvitationExceptionHandler("Invitation not allowed.");
         if (invitationRepository.existsBySenderAndReceiverAndStatusAndExpiresAtAfter(
                 sender,receiver, InvitationStatus.PENDING, Instant.now()))
-            throw new InvalidInvitationException("Invitation already sent.");
+            throw new InvalidInvitationExceptionHandler("Invitation already sent.");
         if (invitationRepository.countBySenderAndReceiverAndStatus(
                 sender,receiver,InvitationStatus.REJECTED) >= 3)
-            throw new InvalidInvitationException("Invitation not allowed.");
+            throw new InvalidInvitationExceptionHandler("Invitation not allowed.");
         invitationRepository.save(new Invitation(sender,receiver));
     }
     @Transactional (readOnly = true)
@@ -61,27 +61,27 @@ public class InvitationService {
                 )).toList();
     }
     @Transactional
-    public void reject (Long receiverId ,  Long invitationId) {
-        Invitation  inv = findOwnedPending(invitationId, receiverId);
+    public void reject ( Long receiverId, Long invitationId  ) {
+        Invitation  inv = findOwnedPending(receiverId, invitationId);
         inv.setStatus(InvitationStatus.REJECTED);
     }
-    private Invitation findOwnedPending (Long id , Long receiverId) {
+    private Invitation findOwnedPending (Long receiverId , Long id) {
         Invitation inv = invitationRepository.findById(id)
                 .filter(i -> i.getReceiver().getIdUser().equals(receiverId))
-                .orElseThrow(() -> new InvitationNotFoundException("Invitation not found."));
+                .orElseThrow(() -> new InvitationNotFoundExceptionHandler("Invitation not found."));
         if (inv.getStatus() != InvitationStatus.PENDING || inv.isExpired())
-            throw new InvitationNotFoundException("Invitation is not longer valid.");
+            throw new InvitationNotFoundExceptionHandler("Invitation is not longer valid.");
         return inv;
     }
     @Transactional
-    public void accept (Long receiverId, Long invitationId) {
-        Invitation inv = findOwnedPending(invitationId,receiverId);
+    public void accept ( Long receiverId , Long invitationId) {
+        Invitation inv = findOwnedPending(receiverId,invitationId);
 
         Cinephile sender = inv.getSender();
         Cinephile receiver = inv.getReceiver();
 
         if (sender.getCouple() != null || receiver.getCouple() != null) {
-            throw new InvalidInvitationException("Invitation is no longer valid.");
+            throw new InvalidInvitationExceptionHandler("Invitation is no longer valid.");
         }
 
         Couple couple = coupleRepository.save(new Couple());

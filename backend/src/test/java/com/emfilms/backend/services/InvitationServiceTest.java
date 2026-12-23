@@ -5,7 +5,7 @@ import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.entities.Couple;
 import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.entities.InvitationStatus;
-import com.emfilms.backend.exceptions.InvalidInvitationException;
+import com.emfilms.backend.exceptions.InvalidInvitationExceptionHandler;
 import com.emfilms.backend.repository.CinephileRepository;
 import com.emfilms.backend.repository.InvitationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,7 +54,7 @@ public class InvitationServiceTest {
     @Test
     void send_toSelf_throws() {
         when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-        assertThrows(InvalidInvitationException.class, () -> service.send(fran, "f@mail.com"));
+        assertThrows(InvalidInvitationExceptionHandler.class, () -> service.send(fran, "f@mail.com"));
         verify(invitationRepository, never()).save(any());
     }
 
@@ -62,7 +62,7 @@ public class InvitationServiceTest {
     void send_receiverWithCouple_throws() {
         fran.setCouple(new Couple());
         when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-        assertThrows(InvalidInvitationException.class,
+        assertThrows(InvalidInvitationExceptionHandler.class,
                 () -> service.send(emily, "f@mail.com"));
         verify(invitationRepository, never()).save(any());
     }
@@ -71,7 +71,7 @@ public class InvitationServiceTest {
         emily.setCouple(new Couple());
         when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
 
-        assertThrows(InvalidInvitationException.class,
+        assertThrows(InvalidInvitationExceptionHandler.class,
                 () -> service.send(emily, "f@mail.com"));
         verify(invitationRepository, never()).save(any());
     }
@@ -81,7 +81,7 @@ public class InvitationServiceTest {
 
         when(invitationRepository.countBySenderAndReceiverAndStatus(emily,fran,InvitationStatus.REJECTED)).thenReturn(3L);
 
-        assertThrows(InvalidInvitationException.class, () -> service.send(emily, "f@mail.com"));
+        assertThrows(InvalidInvitationExceptionHandler.class, () -> service.send(emily, "f@mail.com"));
 
         verify(invitationRepository, never()).save(any());
     }
@@ -96,5 +96,10 @@ public class InvitationServiceTest {
         assertEquals(1, result.size());
         assertEquals("Emily", result.get(0).senderNickname());
     }
+    @Test
+    void reject_InvitationSuccessfullyRejected() {
+        Invitation inv = new Invitation(emily,fran);
+        ReflectionTestUtils.setField(inv, "id", 10L);
 
+    }
 }
