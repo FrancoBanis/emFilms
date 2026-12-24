@@ -5,8 +5,8 @@ import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.entities.Couple;
 import com.emfilms.backend.entities.Invitation;
 import com.emfilms.backend.entities.InvitationStatus;
-import com.emfilms.backend.exceptions.InvalidInvitationExceptionHandler;
-import com.emfilms.backend.exceptions.InvitationNotFoundExceptionHandler;
+import com.emfilms.backend.exceptions.InvalidInvitationException;
+import com.emfilms.backend.exceptions.InvitationNotFoundException;
 import com.emfilms.backend.repository.CinephileRepository;
 import com.emfilms.backend.repository.CoupleRepository;
 import com.emfilms.backend.repository.InvitationRepository;
@@ -64,7 +64,7 @@ public class InvitationServiceTest {
   @Test
   void send_toSelf_throws() {
     when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-    assertThrows(InvalidInvitationExceptionHandler.class, () -> service.send(fran, "f@mail.com"));
+    assertThrows(InvalidInvitationException.class, () -> service.send(fran, "f@mail.com"));
     verify(invitationRepository, never()).save(any());
   }
 
@@ -72,7 +72,7 @@ public class InvitationServiceTest {
   void send_receiverWithCouple_throws() {
     fran.setCouple(new Couple());
     when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-    assertThrows(InvalidInvitationExceptionHandler.class,
+    assertThrows(InvalidInvitationException.class,
         () -> service.send(emily, "f@mail.com"));
     verify(invitationRepository, never()).save(any());
   }
@@ -82,7 +82,7 @@ public class InvitationServiceTest {
     emily.setCouple(new Couple());
     when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
 
-    assertThrows(InvalidInvitationExceptionHandler.class,
+    assertThrows(InvalidInvitationException.class,
         () -> service.send(emily, "f@mail.com"));
     verify(invitationRepository, never()).save(any());
   }
@@ -93,7 +93,7 @@ public class InvitationServiceTest {
 
     when(invitationRepository.countBySenderAndReceiverAndStatus(emily, fran, InvitationStatus.REJECTED)).thenReturn(3L);
 
-    assertThrows(InvalidInvitationExceptionHandler.class, () -> service.send(emily, "f@mail.com"));
+    assertThrows(InvalidInvitationException.class, () -> service.send(emily, "f@mail.com"));
 
     verify(invitationRepository, never()).save(any());
   }
@@ -122,7 +122,7 @@ public class InvitationServiceTest {
   @Test
   void reject_notTheReceiver_throws() {
     Invitation inv = pendingFromFrancoToEmily();
-    assertThrows(InvitationNotFoundExceptionHandler.class, () -> service.reject(2L, 10L));
+    assertThrows(InvitationNotFoundException.class, () -> service.reject(2L, 10L));
     assertEquals(InvitationStatus.PENDING, inv.getStatus());
   }
 
@@ -130,7 +130,7 @@ public class InvitationServiceTest {
   void reject_expired_throws() {
     Invitation inv = pendingFromFrancoToEmily();
     ReflectionTestUtils.setField(inv, "expiresAt", Instant.now().minus(1, ChronoUnit.DAYS));
-    assertThrows(InvitationNotFoundExceptionHandler.class, () -> service.reject(2L, 10L));
+    assertThrows(InvitationNotFoundException.class, () -> service.reject(2L, 10L));
   }
 
   @Test
@@ -154,7 +154,7 @@ public class InvitationServiceTest {
     pendingFromFrancoToEmily();
     emily.setCouple(new Couple());
 
-    assertThrows(InvalidInvitationExceptionHandler.class, () -> service.accept(1L, 10L));
+    assertThrows(InvalidInvitationException.class, () -> service.accept(1L, 10L));
     verify(coupleRepository, never()).save(any());
     assertNull(fran.getCouple());
   }
