@@ -134,6 +134,20 @@ public class InvitationServiceTest {
   }
 
   @Test
+  void reject_alreadyAnswered_throws() {
+    Invitation inv = pendingFromFrancoToEmily();
+    inv.setStatus(InvitationStatus.ACCEPTED);
+    assertThrows(InvitationNotFoundException.class, () -> service.reject(1L, 10L));
+  }
+
+  @Test
+  void reject_unknownId_throws() {
+    when(invitationRepository.findById(99L)).thenReturn(Optional.empty());
+    assertThrows(InvitationNotFoundException.class, () -> service.reject(1L, 99L));
+
+  }
+
+  @Test
   void accept_ok_createsCoupleAndCancelsOthers() {
     Invitation inv = pendingFromFrancoToEmily();
     Couple couple = new Couple();
@@ -162,10 +176,11 @@ public class InvitationServiceTest {
   @Test
   void accept_notTheReceiver_throws() {
     Invitation inv = pendingFromFrancoToEmily();
-    invitationRepository.save(inv);
-    service.accept(2L, 10L);
+    assertThrows(InvitationNotFoundException.class, () -> service.accept(2L, 10L));
     assertEquals(InvitationStatus.PENDING, inv.getStatus());
-    assertNull(cinephileRepository.findById(2L).orElseThrow().getCouple());
+    assertNull(emily.getCouple());
+    assertNull(fran.getCouple());
+    verify(coupleRepository, never()).save(any());
   }
 
 }
