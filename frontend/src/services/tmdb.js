@@ -1,23 +1,27 @@
-const API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const BASE_URL = 'https://api.themoviedb.org/3';
 
+import axios from 'axios'
+
+const tmdb = axios.create(
+  {
+    baseURL: 'https://api.themoviedb.org/3',
+    params: { api_key: import.meta.env.VITE_TMDB_API_KEY }
+  }
+)
 export async function fetchMovies() {
-    try { 
-        const response = await fetch(`${BASE_URL}/movie/popular?api_key=${API_KEY}`);
-        const data = await response.json();
-        return data.results;
-    } catch (error) {
-        console.error('Error fetching movies:', error);
-        return [];
-    }
+  try {
+    const response = await tmdb.get('/movie/popular')
+    return response.data.results;
+  } catch (error) {
+    console.error('Error fetching movies:', error);
+    return [];
+  }
 }
-export async function searchMovies(query,type) {
-    try {
-        const response = await fetch(`${BASE_URL}/search/${type}?api_key=${API_KEY}&query=${encodeURIComponent(query)}`);
-        const data = await response.json();
-        return data.results;
-    } catch (error) {
-        console.error('Error searching movies:', error);
-        return [];
-    }
+export async function searchMovies(query, type) {
+  try {
+    const response = await tmdb.get(`/search/${type}`, { params: { query } });
+    return response.data.results;
+  } catch (error) {
+    console.error('Error searching movies:', error);
+    return [];
+  }
 }
