@@ -1,6 +1,7 @@
 package com.emfilms.backend.services;
 
 import com.emfilms.backend.dto.UserRegistrationDTO;
+import com.emfilms.backend.dto.UserResponseDTO;
 import com.emfilms.backend.entities.Cinephile;
 import com.emfilms.backend.exceptions.EmailException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +11,8 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.emfilms.backend.repository.CinephileRepository;
+
+import jakarta.transaction.Transactional;
 
 import java.util.List;
 
@@ -57,5 +60,20 @@ public class CinephileService implements UserDetailsService {
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
     return cinephileRepository.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+  }
+
+  @Transactional
+  public UserResponseDTO getProfile(Long userId) {
+    Cinephile user = cinephileRepository.findById(userId)
+        .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+    String coupleNickName = null;
+    if (user.getCouple() != null) {
+      coupleNickName = cinephileRepository
+          .findByCoupleAndIdUserNot(user.getCouple(), userId)
+          .map(Cinephile::getNickName)
+          .orElse(null);
+    }
+    return new UserResponseDTO(user.getNickName(), user.getEmail(), coupleNickName);
   }
 }
