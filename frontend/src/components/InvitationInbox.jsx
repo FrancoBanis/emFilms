@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { accept, received, reject } from "../services/invitationService"
 import toast from 'react-hot-toast'
+import { MdEmail } from 'react-icons/md'
+import './InvitationInbox.css'
 function InvitationInbox() {
   const [invitations, setInvitations] = useState([])
   const [open, setOpen] = useState(false)
@@ -8,7 +10,7 @@ function InvitationInbox() {
     async function loadInvitations() {
       try {
         const response = await received();
-        setInvitations(response)
+        setInvitations(response.data)
       } catch (err) {
         console.error(err)
       }
@@ -16,7 +18,6 @@ function InvitationInbox() {
     loadInvitations()
   }, [])
   async function handleAccept(id) {
-    setError('')
     try {
       await accept(id)
       setInvitations([])
@@ -27,10 +28,10 @@ function InvitationInbox() {
   }
 
   async function handleReject(id) {
-    setError('')
     try {
       await reject(id)
       setInvitations(invitations.filter(inv => inv.id != id))
+      toast.success('Invitation rejected successfully.')
     } catch {
       toast.error(err.response?.data?.message ?? 'Something went wrong')
     }
@@ -49,7 +50,7 @@ function InvitationInbox() {
               <ul>
                 {invitations.map(inv => (
                   <li key={inv.id}>
-                    <p>{inv.senderNickName} wants to be your couple</p>
+                    <p>{inv.senderNickname} wants to be your couple</p>
                     <button onClick={() => handleAccept(inv.id)}>Accept</button>
                     <button onClick={() => handleReject(inv.id)}>Reject</button>
                   </li>
