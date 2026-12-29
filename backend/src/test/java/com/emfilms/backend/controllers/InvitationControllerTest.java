@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import static org.hamcrest.Matchers.nullValue;
 import org.springframework.http.MediaType;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -73,6 +74,13 @@ public class InvitationControllerTest {
 
   private ResultActions respond(String token, Long id, String action) throws Exception {
     MockHttpServletRequestBuilder req = patch("/api/invitations/" + id + "/" + action);
+    if (token != null)
+      req.header("Authorization", "Bearer " + token);
+    return mockMvc.perform(req);
+  }
+
+  private ResultActions me(String token) throws Exception {
+    MockHttpServletRequestBuilder req = get("/api/auth/me");
     if (token != null)
       req.header("Authorization", "Bearer " + token);
     return mockMvc.perform(req);
@@ -273,5 +281,29 @@ public class InvitationControllerTest {
     invitationRepository.save(inv);
     respond(francoToken, inv.getId(), "accept").andExpect(status().isNotFound());
     assertEquals(0, coupleRepository.count());
+  }
+
+  @Test
+  void me_withCouple() throws Exception {
+    String emilyToken = register("emily", "emily@mail.com");
+    String francoToken = register("franco", "franco@mail.com");
+    invite(francoToken, "emily@mail.com").andExpect(status().isOk());
+    Long idAccepted = invitationRepository.findAll().get(0).getId();
+    respond(emilyToken, idAccepted, "accept").andExpect(status().isOk());
+    me(emilyToken).andExpect(status().isOk())
+        .andExpect(jsonPath("$.coupleNickName").value("franco"));
+    me(francoToken).andExpect(status().isOk())
+        .andExpect(jsonPath("$.coupleNickName").value("emily"));
+  }
+
+  @Test
+  void me_withoutCouple() throws Exception {
+    String francoToken = register("franco", "franco@mail.com");
+    String emilyToken = register("emily", "emily@mail.com");
+    invite(francoToken, "emily@mail.com").andExpect(status().isOk());
+    Long idRejected = invitationRepository.findAll().get(0).getId();
+    respond(emilyToken, idRejected, "reject").andExpect(status().isOk());
+    me(francoToken).andExpect(status().isOk()).andExpect(jsonPath("$.coupleNickName").value(nullValue()));
+    me(emilyToken).andExpect(status().isOk()).andExpect(jsonPath("$.coupleNickName").value(nullValue()));
   }
 }
