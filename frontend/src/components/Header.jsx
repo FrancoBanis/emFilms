@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import InvitationInbox from './InvitationInbox'
+import InviteCouple from './InviteCouple'
 function Header() {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
@@ -16,9 +17,10 @@ function Header() {
     <h1 className="header-title">Em<span className="highlight">Films</span></h1>
     <SearchFormHeader />
     {user && (
-      <span className='header-user'>{`Hello, ${user.nickName}`}</span>
+      user.coupleNickName
+        ? <button className='btn-primary'>WATCH LATER</button>
+        : <InviteCouple />
     )}
-    <button className='btn-primary'> WATCH LATER</button>
     {!loading && (
       user ? (
         <>
