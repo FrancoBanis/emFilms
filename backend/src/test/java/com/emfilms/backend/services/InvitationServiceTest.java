@@ -72,29 +72,22 @@ public class InvitationServiceTest {
   void send_receiverWithCouple_throws() {
     fran.setCouple(new Couple());
     when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-    assertThrows(InvalidInvitationException.class,
-        () -> service.send(emily, "f@mail.com"));
+    service.send(emily, "f@mail.com");
     verify(invitationRepository, never()).save(any());
   }
 
   @Test
   void send_senderWithCouple_throws() {
     emily.setCouple(new Couple());
-    when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-
-    assertThrows(InvalidInvitationException.class,
-        () -> service.send(emily, "f@mail.com"));
+    assertThrows(InvalidInvitationException.class, () -> service.send(emily,"f@mail.com"));
     verify(invitationRepository, never()).save(any());
   }
 
   @Test
   void send_threeRejections_throws() {
     when(cinephileRepository.findByEmail("f@mail.com")).thenReturn(Optional.of(fran));
-
-    when(invitationRepository.countBySenderAndReceiverAndStatus(emily, fran, InvitationStatus.REJECTED)).thenReturn(3L);
-
-    assertThrows(InvalidInvitationException.class, () -> service.send(emily, "f@mail.com"));
-
+    when(invitationRepository.countBySenderAndReceiverAndStatus(emily, fran, InvitationStatus.REJECTED)).thenReturn(3L);   
+    service.send(emily, "f@mail.com");
     verify(invitationRepository, never()).save(any());
   }
 
@@ -143,9 +136,10 @@ public class InvitationServiceTest {
   @Test
   void reject_unknownId_throws() {
     when(invitationRepository.findById(99L)).thenReturn(Optional.empty());
-    assertThrows(InvitationNotFoundException.class, () -> service.reject(1L, 99L));
+    assertThrows(InvitationNotFoundException.class,() -> service.reject(1L,99L));
 
   }
+
 
   @Test
   void accept_ok_createsCoupleAndCancelsOthers() {

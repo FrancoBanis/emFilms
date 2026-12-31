@@ -32,21 +32,20 @@ public class InvitationService {
 
   @Transactional
   public void send(Cinephile sender, String receiverEmail) {
+    if (sender.getCouple() != null) throw new InvalidInvitationException("You already have a couple.");
     Optional<Cinephile> found = cinephileRepository.findByEmail(receiverEmail);
     if (found.isEmpty()) {
       return;
     }
     Cinephile receiver = found.get();
     if (sender.getIdUser().equals(receiver.getIdUser()))
-      throw new InvalidInvitationException("You can't invite yourself.");
-    if (sender.getCouple() != null || receiver.getCouple() != null)
-      throw new InvalidInvitationException("Invitation not allowed.");
+      throw new InvalidInvitationException("You can't invite yourself."); 
+    if (receiver.getCouple() != null) return;
     if (invitationRepository.existsBySenderAndReceiverAndStatusAndExpiresAtAfter(
         sender, receiver, InvitationStatus.PENDING, Instant.now()))
-      throw new InvalidInvitationException("Invitation already sent.");
+      return;
     if (invitationRepository.countBySenderAndReceiverAndStatus(
-        sender, receiver, InvitationStatus.REJECTED) >= 3)
-      throw new InvalidInvitationException("Invitation not allowed.");
+        sender, receiver, InvitationStatus.REJECTED) >= 3) return;
     invitationRepository.save(new Invitation(sender, receiver));
   }
 

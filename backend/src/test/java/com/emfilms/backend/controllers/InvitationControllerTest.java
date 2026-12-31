@@ -123,7 +123,8 @@ public class InvitationControllerTest {
     String token = register("Franco", "franco@mail.com");
     register("Emily", "emily@mail.com");
     invite(token, "emily@mail.com").andExpect(status().isOk());
-    invite(token, "emily@mail.com").andExpect(status().isBadRequest());
+    invite(token, "emily@mail.com").andExpect(status().isOk());
+    assertEquals(1, invitationRepository.count());
   }
 
   @Test
@@ -226,7 +227,8 @@ public class InvitationControllerTest {
           InvitationStatus.PENDING).get(0).getId();
       respond(francoToken, actualId, "reject").andExpect(status().isOk());
     }
-    invite(emilyToken, "franco@mail.com").andExpect(status().isBadRequest());
+    invite(emilyToken, "franco@mail.com").andExpect(status().isOk());
+    assertEquals(3,invitationRepository.count());
   }
 
   @Test
